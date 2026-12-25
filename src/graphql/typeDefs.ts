@@ -29,6 +29,10 @@ export const typeDefs = /* GraphQL */ `
 
   type Ranking {
     location: City!
+    "When the underlying weather was last fetched from Open-Meteo (ISO 8601, UTC)."
+    dataFetchedAt: String!
+    "True if a refresh failed and older stored data was used instead."
+    stale: Boolean!
     activities: [ActivityRanking!]!
   }
 

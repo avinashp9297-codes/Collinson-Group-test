@@ -7,4 +7,11 @@ export const config = {
     timeoutMs: 10_000,
     forecastDays: 7,
   },
+  db: {
+    path: process.env.DB_PATH ?? 'data/weather.db',
+  },
+  cache: {
+    // Stored forecasts older than this are refetched. Open-Meteo models update every few hours.
+    ttlMs: Number(process.env.CACHE_TTL_MINUTES ?? 180) * 60_000,
+  },
 };

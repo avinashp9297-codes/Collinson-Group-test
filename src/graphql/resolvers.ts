@@ -1,6 +1,7 @@
 import { GraphQLError } from 'graphql';
-import { fetchForecast, fetchMarine, geocode, searchCities } from '../clients/openMeteo.js';
+import { searchCities } from '../clients/openMeteo.js';
 import { ACTIVITIES, scoreActivity } from '../scoring/index.js';
+import { getForecast, resolveLocation } from '../services/weatherService.js';
 import { OpenMeteoError } from '../utils/errors.js';
 
 /** Runs `fn`, turning Open-Meteo failures into a safe client-facing error. */
@@ -30,18 +31,17 @@ export const resolvers = {
       if (!city) throw new GraphQLError('city must not be empty');
 
       return withUpstreamErrors(async () => {
-        const location = await geocode(city, args.country ?? undefined);
+        const location = await resolveLocation(city, args.country ?? undefined);
         if (!location) {
           throw new GraphQLError(`No city found matching "${city}"`, { extensions: { code: 'CITY_NOT_FOUND' } });
         }
 
-        const [weather, marine] = await Promise.all([
-          fetchForecast(location.latitude, location.longitude),
-          fetchMarine(location.latitude, location.longitude),
-        ]);
+        const { weather, marine, fetchedAt, stale } = await getForecast(location);
 
         return {
           location,
+          dataFetchedAt: fetchedAt.toISOString(),
+          stale,
           activities: ACTIVITIES.map((activity) => ({
             activity,
             days: scoreActivity(activity, weather, marine),
